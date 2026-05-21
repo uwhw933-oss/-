@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>리쿠 쓰다듬기</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+    body { width: 100vw; height: 100vh; overflow: hidden; background: white; display: flex; justify-content: center; align-items: center; cursor: none; }
+
+    #ikeWrap { position: relative; display: flex; justify-content: center; align-items: center; }
+    
+    /* 캐릭터 이미지 크기 */
+    #ike { width: 90vw; max-width: 500px; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 2; pointer-events: none; }
+    
+    /* 머리 판정 영역 */
+    #head { position: absolute; width: 65%; height: 45%; top: 0; z-index: 5; background: rgba(0,0,0,0); }
+    
+    /* 쫀득한 눌림 */
+    .squish { transform: scale(0.95, 0.93); }
+    
+    /* 손 이미지 (왕 손 유지) */
+    #hand { position: fixed; width: 280px; pointer-events: none; z-index: 99999; transform: translate(-30%, -30%); display: none; }
+    
+    /* [위치 대폭 수정] 대사가 완전히 머리 쪽(중앙 부근)에 오도록 세팅 */
+    #bubble { 
+        position: absolute; 
+        top: 15%; /* [수정] 위로 띄우지 않고, 캐릭터 머리 위쪽 영역 내부로 안착 */
+        left: 50%; 
+        transform: translateX(-50%) translateY(10px);
+        padding: 15px 30px; 
+        background: #ffffff; 
+        border-radius: 30px; 
+        font-weight: 800; 
+        font-size: 24px;  
+        color: #000000;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.25); 
+        opacity: 0; 
+        visibility: hidden; 
+        transition: opacity 0.15s, transform 0.15s, visibility 0.15s; 
+        pointer-events: none; 
+        white-space: nowrap; 
+        z-index: 9999; /* 캐릭터보다 무조건 앞에 깔림 */
+        border: 3px solid #f0f0f0;
+    }
+    #bubble.show { opacity: 1; visibility: visible; transform: translateX(-50%) translateY(0); }
+
+    /* 하트 스타일 */
+    .heart { position: fixed; font-size: 35px; pointer-events: none; animation: float 0.8s ease-out forwards; z-index: 998; }
+    @keyframes float { 
+        0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -140px) scale(1.5); } 
+    }
+</style>
+</head>
+<body>
+
+<div id="ikeWrap">
+    <!-- 대사창 박스 (이제 머리 위치랑 완벽히 겹칩니다) -->
+    <div id="bubble">...</div>
+    <!-- 머리 판정 레이어 -->
+    <div id="head"></div>
+    <!-- 리쿠 이미지 -->
+    <img src="./리쿠.png" id="ike">
+</div>
+
+<!-- 따라다니는 손 이미지 -->
+<img src="./hand.png" id="hand">
+
+<script>
+    const hand = document.getElementById('hand');
+    const head = document.getElementById('head');
+    const ike = document.getElementById('ike');
+    const bubble = document.getElementById('bubble');
+    const texts = [
+        '가영아, 오늘부터 마에다 가영이야', 
+        '내 인생처럼 쵼쵸니~', 
+        '마에다 가영 사귀자', 
+        '마에다 가영 결혼하자', 
+        '마에다 가영 사랑해'
+    ];
+
+    let lastHeartTime = 0;
+
+    // 마우스 추적
+    window.addEventListener('mousemove', (e) => {
+        hand.style.display = 'block';
+        hand.style.left = e.clientX + 'px';
+        hand.style.top = e.clientY + 'px';
+    });
+    document.addEventListener('mouseleave', () => { hand.style.display = 'none'; });
+
+    // 쓰다듬기 실행
+    function handleStroke(clientX, clientY) {
+        ike.classList.add('squish');
+        
+        if (!bubble.classList.contains('show')) {
+            bubble.innerText = texts[Math.floor(Math.random() * texts.length)];
+            bubble.classList.add('show');
+        }
+        
+        const now = Date.now();
+        if (now - lastHeartTime > 120) { 
+            const h = document.createElement('div');
+            h.className = 'heart';
+            h.innerText = '♥';
+            h.style.left = clientX + 'px';
+            h.style.top = clientY + 'px';
+            h.style.color = `hsl(${Math.random() * 30 + 345}, 100%, 60%)`; 
+            document.body.appendChild(h);
+            setTimeout(() => h.remove(), 800);
+            lastHeartTime = now;
+        }
+
+        clearTimeout(window.t);
+        window.t = setTimeout(() => {
+            ike.classList.remove('squish');
+            bubble.classList.remove('show');
+        }, 400);
+    }
+
+    // PC 마우스
+    head.addEventListener('mousemove', (e) => {
+        handleStroke(e.clientX, e.clientY);
+    });
+
+    // 모바일 터치
+    head.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 0) return;
+        const touch = e.touches[0];
+        handleStroke(touch.clientX, touch.clientY);
+    });
+
+    // 리셋 처리
+    head.addEventListener('mouseleave', () => {
+        ike.classList.remove('squish');
+        bubble.classList.remove('show');
+    });
+    head.addEventListener('touchend', () => {
+        ike.classList.remove('squish');
+        bubble.classList.remove('show');
+    });
+</script>
+</body>
+</html>
